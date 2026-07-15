@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>암호 기술 탐구 — 노준하 (3210)</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Noto+Sans+KR:wght@300;400;500;700&display=swap');
+
+  :root {
+    --bg:        #0d1117;
+    --surface:   #161b22;
+    --panel:     #1c2330;
+    --border:    #30363d;
+    --green:     #3fb950;
+    --green-dim: #1a3a20;
+    --cyan:      #58c9e8;
+    --amber:     #e3b341;
+    --red:       #f85149;
+    --text:      #c9d1d9;
+    --muted:     #8b949e;
+    --white:     #f0f6fc;
+    --radius:    8px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans KR', sans-serif;
+    font-weight: 400;
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  /* ── 헤더 ── */
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 20px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    background: rgba(13,17,23,.92);
+    backdrop-filter: blur(8px);
+    z-index: 100;
+  }
+  .logo {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--green);
+    letter-spacing: .04em;
+  }
+  .logo span { color: var(--muted); font-weight: 400; }
+  .badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .72rem;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 3px 10px;
+    border-radius: 20px;
+  }
+
+  /* ── 히어로 ── */
+  .hero {
+    padding: 60px 32px 40px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 60% 50% at 50% 0%, rgba(63,185,80,.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .hero-eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .78rem;
+    color: var(--green);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+  .hero h1 {
+    font-size: clamp(1.6rem, 4vw, 2.6rem);
+    font-weight: 700;
+    color: var(--white);
+    line-height: 1.25;
+    margin-bottom: 14px;
+  }
+  .hero h1 em { font-style: normal; color: var(--green); }
+  .hero p {
+    color: var(--muted);
+    font-size: .95rem;
+    max-width: 520px;
+    margin: 0 auto 32px;
+  }
+
+  /* ── 탭 선택 ── */
+  .tabs {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 0 32px;
+    margin-bottom: 40px;
+  }
+  .tab-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .82rem;
+    font-weight: 600;
+    padding: 9px 20px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    cursor: pointer;
+    transition: all .2s;
+    letter-spacing: .03em;
+  }
+  .tab-btn:hover { border-color: var(--green); color: var(--green); }
+  .tab-btn.active {
+    background: var(--green-dim);
+    border-color: var(--green);
+    color: var(--green);
+  }
+
+  /* ── 암호화·복호화 개념 섹션 ── */
+  .concept-section {
+    max-width: 860px;
+    margin: 0 auto 24px;
+    padding: 0 24px;
+  }
+  .concept-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .concept-box .panel-header h2 { font-size: .95rem; }
+  .concept-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    padding: 20px 28px;
+  }
+  .concept-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 16px;
+  }
+  .concept-card .concept-title {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .78rem;
+    font-weight: 700;
+    letter-spacing: .04em;
+    margin-bottom: 8px;
+  }
+  .concept-card.enc .concept-title { color: var(--amber); }
+  .concept-card.dec .concept-title { color: var(--green); }
+  .concept-card p { font-size: .84rem; color: var(--text); line-height: 1.7; }
+  .concept-card .concept-flow {
+    margin-top: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .76rem;
+    color: var(--muted);
+  }
+  .concept-diff {
+    padding: 0 28px 20px;
+    font-size: .84rem;
+    color: var(--text);
+    line-height: 1.8;
+  }
+  .concept-diff b { color: var(--white); font-weight: 600; }
+  @media (max-width: 640px) {
+    .concept-grid { grid-template-columns: 1fr; }
+  }
+
+  /* ── 메인 패널 ── */
+  main { max-width: 860px; margin: 0 auto; padding: 0 24px 80px; }
+
+  .panel {
+    display: none;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .panel.active { display: block; }
+
+  .panel-header {
+    padding: 20px 28px;
+    border-bottom: 1px solid var(--border);
+    background: var(--panel);
+  }
+  .panel-header h2 {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--white);
+    margin-bottom: 6px;
+  }
+  .panel-header .principle {
+    font-size: .84rem;
+    color: var(--muted);
+    line-height: 1.55;
+  }
+
+  /* 수식 박스 */
+  .formula-box {
+    margin: 14px 0 0;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .8rem;
+    color: var(--cyan);
+    line-height: 1.9;
+  }
+  .formula-box .label { color: var(--muted); user-select: none; }
+
+  /* ── 폼 영역 ── */
+  .form-body { padding: 24px 28px; }
+
+  .mode-toggle {
+    display: flex;
+    gap: 0;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    margin-bottom: 22px;
+    width: fit-content;
+  }
+  .mode-btn {
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: .85rem;
+    font-weight: 500;
+    padding: 8px 20px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all .18s;
+  }
+  .mode-btn.active {
+    background: var(--green);
+    color: #0d1117;
+  }
+
+  .field { margin-bottom: 18px; }
+  .field label {
+    display: block;
+    font-size: .82rem;
+    font-weight: 500;
+    color: var(--muted);
+    margin-bottom: 7px;
+    letter-spacing: .02em;
+  }
+  .field input, .field textarea {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--white);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .9rem;
+    padding: 10px 14px;
+    outline: none;
+    transition: border-color .18s;
+    resize: vertical;
+  }
+  .field input:focus, .field textarea:focus {
+    border-color: var(--green);
+    box-shadow: 0 0 0 3px rgba(63,185,80,.1);
+  }
+  .field input::placeholder, .field textarea::placeholder { color: var(--border); }
+
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+  .hint {
+    font-size: .75rem;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+
+  .field input.input-invalid {
+    border-color: var(--red);
+    box-shadow: 0 0 0 3px rgba(248,81,73,.12);
+  }
+  .field input.input-valid {
+    border-color: var(--green);
+  }
+  .prime-status {
+    font-size: .75rem;
+    margin-top: 6px;
+    min-height: 1.1em;
+  }
+  .prime-status.ok    { color: var(--green); }
+  .prime-status.bad   { color: var(--red); }
+
+  /* 실행 버튼 */
+  .run-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .9rem;
+    font-weight: 700;
+    padding: 11px 26px;
+    background: var(--green);
+    color: #0d1117;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background .18s, transform .1s;
+    letter-spacing: .03em;
+  }
+  .run-btn:hover { background: #4fc764; }
+  .run-btn:active { transform: scale(.97); }
+  .run-btn svg { width: 16px; height: 16px; }
+
+  /* 결과 박스 */
+  .result-box {
+    margin-top: 24px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    display: none;
+  }
+  .result-box.visible { display: block; }
+  .result-header {
+    padding: 9px 16px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .74rem;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .result-header .dot {
+    width: 8px; height: 8px; border-radius: 50%; background: var(--green);
+    box-shadow: 0 0 6px var(--green);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1}50%{opacity:.5} }
+
+  .result-content { padding: 18px 20px; }
+  .result-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .88rem;
+    line-height: 1.5;
+  }
+  .result-row:last-child { margin-bottom: 0; }
+  .result-key {
+    color: var(--muted);
+    flex-shrink: 0;
+    min-width: 90px;
+    font-size: .8rem;
+  }
+  .result-val { color: var(--white); word-break: break-all; }
+  .result-val.highlight { color: var(--green); font-weight: 700; }
+  .result-val.accent { color: var(--amber); }
+
+  .result-note {
+    margin-top: 16px;
+    padding: 10px 14px;
+    background: rgba(63,185,80,.06);
+    border-left: 3px solid var(--green);
+    border-radius: 0 4px 4px 0;
+    font-size: .8rem;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  .error-msg {
+    color: var(--red);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .84rem;
+    margin-top: 12px;
+    display: none;
+  }
+  .error-msg.visible { display: block; }
+
+  /* RSA 단계 표시 */
+  .rsa-steps { display: flex; flex-direction: column; gap: 12px; }
+  .rsa-step {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px 16px;
+  }
+  .rsa-step-title {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .74rem;
+    color: var(--green);
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  /* 브루트포스 섹션 (카이사르) */
+  .brute-section {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+  }
+  .brute-toggle {
+    font-size: .8rem;
+    color: var(--cyan);
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    background: none;
+    border: none;
+    font-family: 'Noto Sans KR', sans-serif;
+    padding: 0;
+  }
+  .brute-table {
+    display: none;
+    width: 100%;
+    border-collapse: collapse;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .75rem;
+    margin-top: 12px;
+  }
+  .brute-table.visible { display: table; }
+  .brute-table th {
+    color: var(--muted);
+    font-weight: 400;
+    text-align: left;
+    padding: 5px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .brute-table td {
+    padding: 4px 10px;
+    color: var(--text);
+    border-bottom: 1px solid rgba(48,54,61,.5);
+  }
+  .brute-table tr.match td { color: var(--green); font-weight: 700; }
+  .brute-table td:first-child { color: var(--muted); }
+
+  /* ── 설명 / 사용법 섹션 ── */
+  .info-section {
+    padding: 24px 28px;
+    border-bottom: 1px solid var(--border);
+  }
+  .info-block { margin-bottom: 22px; }
+  .info-block:last-child { margin-bottom: 0; }
+  .info-block-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .76rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--cyan);
+    margin-bottom: 12px;
+  }
+  .info-block-body { font-size: .87rem; color: var(--text); line-height: 1.8; }
+  .info-block-body p { margin-bottom: 10px; }
+  .info-block-body p:last-child { margin-bottom: 0; }
+  .info-block-body b { color: var(--white); font-weight: 600; }
+
+  .usage-steps {
+    list-style: none;
+    counter-reset: step;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .usage-steps li {
+    counter-increment: step;
+    display: flex;
+    gap: 12px;
+    font-size: .87rem;
+    color: var(--text);
+    line-height: 1.65;
+  }
+  .usage-steps li::before {
+    content: counter(step);
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    border-radius: 5px;
+    background: var(--green-dim);
+    border: 1px solid var(--green);
+    color: var(--green);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .7rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 1px;
+  }
+
+  /* '직접 체험해보기' 구분선 */
+  .try-divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 18px 28px 14px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--green);
+  }
+  .try-divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  /* ── 주의사항 박스 ── */
+  .caution-box {
+    margin: 0 28px 26px;
+    background: rgba(248,81,73,.05);
+    border: 1px solid rgba(248,81,73,.3);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .caution-box-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 16px;
+    background: rgba(248,81,73,.08);
+    border-bottom: 1px solid rgba(248,81,73,.22);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .76rem;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--red);
+  }
+  .caution-list { padding: 14px 18px 16px; list-style: none; display: flex; flex-direction: column; gap: 11px; }
+  .caution-list li {
+    position: relative;
+    padding-left: 17px;
+    font-size: .85rem;
+    color: var(--text);
+    line-height: 1.7;
+  }
+  .caution-list li::before { content: '▸'; position: absolute; left: 0; color: var(--red); }
+  .caution-list b { color: var(--amber); font-weight: 600; }
+
+  /* 푸터 */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 20px 32px;
+    text-align: center;
+    font-size: .78rem;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+  footer span { color: var(--green); }
+
+  /* 반응형 */
+  @media (max-width: 580px) {
+    header { padding: 14px 16px; }
+    .hero { padding: 40px 16px 30px; }
+    .tabs { padding: 0 16px; }
+    main { padding: 0 12px 60px; }
+    .form-body, .panel-header { padding: 18px 16px; }
+    .field-row { grid-template-columns: 1fr; }
+    .result-key { min-width: 70px; }
+    .info-section { padding: 18px 16px; }
+    .try-divider { padding: 14px 16px 10px; }
+    .caution-box { margin: 0 16px 20px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">crypto<span>.explore</span></div>
+  <div class="badge">목천고 · 3210 노준하</div>
+</header>
+
+<section class="hero">
+  <div class="hero-eyebrow">수학적 원리를 활용한</div>
+  <h1>암호 기술 <em>직접 체험하기</em></h1>
+  <p>카이사르부터 RSA까지, 각 암호의 원리·사용법·주의할 점을 읽고 직접 암호화·복호화도 해보세요.</p>
+</section>
+
+<section class="concept-section">
+  <div class="concept-box">
+    <div class="panel-header">
+      <h2>먼저, 암호화와 복호화란?</h2>
+      <div class="principle">아래 두 개념은 이 페이지의 모든 암호(카이사르·비즈네르·RSA)에 공통으로 적용됩니다.</div>
+    </div>
+    <div class="concept-grid">
+      <div class="concept-card enc">
+        <div class="concept-title">🔒 암호화 (Encryption)</div>
+        <p>누구나 읽을 수 있는 원래의 문장(<b>평문</b>)을, 정해진 규칙(키)을 이용해 제3자가 이해할 수 없는 형태(<b>암호문</b>)로 바꾸는 과정입니다.</p>
+        <div class="concept-flow">평문 → (키 적용) → 암호문</div>
+      </div>
+      <div class="concept-card dec">
+        <div class="concept-title">🔓 복호화 (Decryption)</div>
+        <p>암호문을 다시 원래의 평문으로 되돌리는 과정입니다. 올바른 키를 알고 있어야만 정확한 평문을 복원할 수 있습니다.</p>
+        <div class="concept-flow">암호문 → (키 적용) → 평문</div>
+      </div>
+    </div>
+    <div class="concept-diff">
+      <b>차이점 정리</b> — 암호화와 복호화는 <b>서로 반대 방향</b>의 과정입니다. 암호화는 '평문 → 암호문', 복호화는 '암호문 → 평문'으로 변환합니다. 카이사르·비즈네르 암호처럼 암호화와 복호화에 같은 키를 쓰는 방식을 <b>대칭키 암호</b>라고 하며, 이때 암호화는 키만큼 앞으로 이동, 복호화는 같은 키만큼 뒤로 이동하는 식으로 방향만 반대로 적용합니다. (RSA처럼 암호화 키와 복호화 키가 서로 다른 방식은 <b>공개키 암호</b>라고 합니다.)
+    </div>
+  </div>
+</section>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('caesar')">① 카이사르 암호</button>
+  <button class="tab-btn" onclick="switchTab('vigenere')">② 비즈네르 암호</button>
+  <button class="tab-btn" onclick="switchTab('rsa')">③ RSA 암호</button>
+</div>
+
+<main>
+
+  <!-- ══════════════ 카이사르 ══════════════ -->
+  <div id="tab-caesar" class="panel active">
+    <div class="panel-header">
+      <h2>카이사르 암호 (Caesar Cipher)</h2>
+      <div class="principle">
+        알파벳을 일정한 수(키)만큼 뒤로 밀어서 암호화하는 방식입니다. 줄리어스 카이사르가 실제로 사용했다고 알려진 고전 암호입니다.
+      </div>
+      <div class="formula-box">
+        <span class="label">암호화 </span>C = (P + k) mod 26<br>
+        <span class="label">복호화 </span>P = (C − k + 26) mod 26
+      </div>
+    </div>
+
+    <div class="info-section">
+      <div class="info-block">
+        <div class="info-block-title">📖 무엇인가요?</div>
+        <div class="info-block-body">
+          <p>카이사르 암호는 지금까지 알려진 가장 오래된 암호 기법 중 하나입니다. 로마의 정치가 율리우스 카이사르가 군사 서신을 보호하기 위해 사용했다고 전해집니다.</p>
+          <p>원리는 간단합니다. 알파벳의 각 글자를 정해진 칸수(키)만큼 뒤로 밀어서 다른 글자로 바꿉니다. 예를 들어 키가 3이면 A는 D로, B는 E로 바뀝니다. 그래서 <b>HELLO</b>에 키 3을 적용하면 <b>KHOOR</b>가 됩니다.</p>
+          <p>같은 키를 알고 있다면 반대 방향으로 밀어서 원래 문장을 복원할 수 있습니다. 모든 글자가 항상 같은 규칙으로 바뀌기 때문에 '단일치환 암호'라고 부릅니다.</p>
+        </div>
+      </div>
+      <div class="info-block">
+        <div class="info-block-title">🛠 사용 방법</div>
+        <ol class="usage-steps">
+          <li>위쪽에서 암호화 또는 복호화 모드를 선택합니다.</li>
+          <li>텍스트 입력창에 문장을 입력합니다. 영문 알파벳만 이동되고, 공백·숫자·특수문자는 그대로 유지됩니다.</li>
+          <li>키(0~25)를 정합니다. 암호화할 때 쓴 키를 그대로 입력해야 복호화도 정상적으로 됩니다.</li>
+          <li>실행 버튼을 누르면 결과가 나타납니다.</li>
+          <li>결과 아래 브루트포스 버튼을 눌러, 키를 몰라도 26가지를 모두 시도하면 원문을 찾을 수 있다는 것을 직접 확인해보세요.</li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="try-divider">직접 체험해보기</div>
+
+    <div class="form-body">
+      <div class="mode-toggle">
+        <button class="mode-btn active" id="caesar-enc-btn" onclick="setMode('caesar','enc')">🔒 암호화</button>
+        <button class="mode-btn" id="caesar-dec-btn" onclick="setMode('caesar','dec')">🔓 복호화</button>
+      </div>
+      <div class="field">
+        <label id="caesar-text-label">암호화할 텍스트</label>
+        <input type="text" id="caesar-text" placeholder="Hello, World!" maxlength="200">
+      </div>
+      <div class="field">
+        <label>키 (0 ~ 25) — 알파벳을 몇 칸 밀지 결정합니다</label>
+        <input type="number" id="caesar-key" min="0" max="25" value="3" placeholder="3">
+        <div class="hint">예시: 키=3이면 A→D, B→E, C→F …</div>
+      </div>
+      <button class="run-btn" onclick="runCaesar()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+        실행
+      </button>
+      <div class="error-msg" id="caesar-error"></div>
+      <div class="result-box" id="caesar-result">
+        <div class="result-header"><div class="dot"></div> 결과</div>
+        <div class="result-content" id="caesar-result-content"></div>
+      </div>
+    </div>
+
+    <div class="caution-box">
+      <div class="caution-box-title">⚠ 주의할 점</div>
+      <ul class="caution-list">
+        <li>키가 <b>0부터 25까지 26개뿐</b>이라, 컴퓨터는 물론 사람이 손으로 시도해도 금방 전부 확인할 수 있습니다.</li>
+        <li>영어 문장은 알파벳마다 등장 빈도가 다릅니다(E, T, A가 흔함). 문장이 길어질수록 <b>빈도분석</b>만으로 키 없이도 뜻을 추측할 수 있습니다.</li>
+        <li>이런 이유로 카이사르 암호는 <b>실제 정보 보호용으로는 쓸 수 없고</b>, 암호학의 기본 원리를 배우는 역사적 사례로만 의미가 있습니다.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ══════════════ 비즈네르 ══════════════ -->
+  <div id="tab-vigenere" class="panel">
+    <div class="panel-header">
+      <h2>비즈네르 암호 (Vigenère Cipher)</h2>
+      <div class="principle">
+        카이사르 암호를 발전시켜, 키워드의 각 알파벳을 이동량으로 사용합니다. 키워드가 길수록 해독이 훨씬 어려워집니다.
+      </div>
+      <div class="formula-box">
+        <span class="label">암호화 </span>C_i = (P_i + K_i) mod 26<br>
+        <span class="label">복호화 </span>P_i = (C_i − K_i + 26) mod 26
+      </div>
+    </div>
+
+    <div class="info-section">
+      <div class="info-block">
+        <div class="info-block-title">📖 무엇인가요?</div>
+        <div class="info-block-body">
+          <p>비즈네르 암호는 16세기에 등장한 암호로, 카이사르 암호를 여러 개 겹쳐서 사용하는 방식입니다. 그래서 '다중치환 암호'라고 부릅니다.</p>
+          <p>키워드를 정하면, 그 키워드의 각 글자가 순서대로 카이사르 암호의 키 역할을 합니다. 키워드가 평문보다 짧으면 처음부터 반복해서 사용합니다. 예를 들어 <b>ATTACKATDAWN</b>을 키워드 <b>LEMON</b>으로 암호화하면 <b>LXFOPVEFRNHR</b>이 됩니다.</p>
+          <p>같은 위치의 글자라도 대응하는 키워드 글자가 다르면 서로 다른 규칙으로 바뀌기 때문에, 카이사르 암호보다 규칙을 찾기 훨씬 어렵습니다. 발표 당시에는 수백 년간 깨지지 않아 '해독 불가능한 암호'라고 불렸습니다.</p>
+        </div>
+      </div>
+      <div class="info-block">
+        <div class="info-block-title">🛠 사용 방법</div>
+        <ol class="usage-steps">
+          <li>암호화 또는 복호화 모드를 선택합니다.</li>
+          <li>텍스트를 입력합니다.</li>
+          <li>키워드(영문 알파벳만)를 입력합니다. 예: SECRET</li>
+          <li>실행 버튼을 누르면 키워드가 반복 적용된 결과가 나타납니다.</li>
+          <li>결과 아래 "키 매핑"에서 평문 각 글자와 그에 대응하는 키 글자를 나란히 확인할 수 있습니다.</li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="try-divider">직접 체험해보기</div>
+
+    <div class="form-body">
+      <div class="mode-toggle">
+        <button class="mode-btn active" id="vigenere-enc-btn" onclick="setMode('vigenere','enc')">🔒 암호화</button>
+        <button class="mode-btn" id="vigenere-dec-btn" onclick="setMode('vigenere','dec')">🔓 복호화</button>
+      </div>
+      <div class="field">
+        <label id="vigenere-text-label">암호화할 텍스트</label>
+        <input type="text" id="vigenere-text" placeholder="Hello, World!" maxlength="200">
+      </div>
+      <div class="field">
+        <label>키워드 (영문 알파벳만)</label>
+        <input type="text" id="vigenere-key" placeholder="SECRET" maxlength="50">
+        <div class="hint">키워드의 각 글자가 카이사르 키로 순서대로 사용됩니다.</div>
+      </div>
+      <button class="run-btn" onclick="runVigenere()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+        실행
+      </button>
+      <div class="error-msg" id="vigenere-error"></div>
+      <div class="result-box" id="vigenere-result">
+        <div class="result-header"><div class="dot"></div> 결과</div>
+        <div class="result-content" id="vigenere-result-content"></div>
+      </div>
+    </div>
+
+    <div class="caution-box">
+      <div class="caution-box-title">⚠ 주의할 점</div>
+      <ul class="caution-list">
+        <li>키워드가 길어질수록 가능한 키의 경우의 수가 26<sup>키워드 길이</sup>로 늘어나, 단순 브루트포스로는 사실상 시도할 수 없습니다.</li>
+        <li>하지만 <b>키워드가 평문보다 훨씬 짧고 반복해서 쓰인다는 점</b>은 약점입니다. 1863년 프리드리히 카시스키는 암호문에서 반복되는 패턴을 찾아 키 길이를 추정한 뒤, 각 위치별로 빈도분석을 적용하는 방법으로 이 암호를 해독해냈습니다.</li>
+        <li>키워드 길이를 평문 길이와 똑같이 맞추고 <b>완전히 무작위로, 단 한 번만</b> 사용하면 이론적으로는 해독이 불가능합니다. 다만 이 경우는 '일회용 패드(One-Time Pad)'라는 별도의 암호 방식으로 분류됩니다.</li>
+        <li>비즈네르 암호 역시 실제 통신 보안에는 쓰이지 않으며, 고전 암호학의 발전 과정을 이해하는 데 의미가 있습니다.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ══════════════ RSA ══════════════ -->
+  <div id="tab-rsa" class="panel">
+    <div class="panel-header">
+      <h2>RSA 암호 (교육용)</h2>
+      <div class="principle">
+        두 소수를 곱하기는 쉽지만, 그 결과를 다시 소인수분해하기는 매우 어렵다는 수학적 성질을 이용한 공개키 암호 방식입니다.
+      </div>
+      <div class="formula-box">
+        <span class="label">키 생성  </span>n = p × q,  φ(n) = (p−1)(q−1)<br>
+        <span class="label">암호화  </span>C = Mᵉ mod n<br>
+        <span class="label">복호화  </span>M = Cᵈ mod n<br>
+        <span class="label">조건    </span>e·d ≡ 1 (mod φ(n))
+      </div>
+    </div>
+
+    <div class="info-section">
+      <div class="info-block">
+        <div class="info-block-title">📖 무엇인가요?</div>
+        <div class="info-block-body">
+          <p>RSA는 로널드 리베스트(Rivest), 아디 샤미르(Shamir), 레너드 애들먼(Adleman) 세 사람이 1977년 발표한 공개키(비대칭키) 암호 방식입니다. 이름은 세 사람 성의 앞글자를 딴 것입니다.</p>
+          <p>카이사르나 비즈네르 암호는 암호화와 복호화에 같은 키를 쓰고, 그 키를 반드시 비밀로 유지해야 합니다(대칭키 방식). 반면 RSA는 <b>암호화용 공개키</b>와 <b>복호화용 개인키</b>를 따로 만들어서, 공개키는 누구에게나 알려져도 안전합니다.</p>
+          <p>핵심 원리는 '두 소수를 곱하기는 쉽지만, 그 곱을 다시 두 소수로 분해하기는 매우 어렵다'는 수학적 성질입니다. n = p × q를 계산하는 건 순식간이지만, n만 보고 p와 q를 알아내는 건 소수가 충분히 크면 사실상 불가능에 가깝습니다.</p>
+          <p>지금도 웹사이트 보안(HTTPS)이나 전자서명 등 다양한 곳에서 실제로 사용되고 있는 방식입니다.</p>
+        </div>
+      </div>
+      <div class="info-block">
+        <div class="info-block-title">🛠 사용 방법</div>
+        <ol class="usage-steps">
+          <li>서로 다른 소수 p, q를 입력합니다. 이해를 돕기 위한 도구이므로 작은 소수를 사용합니다.</li>
+          <li>평문 메시지 M을 정수로 입력합니다. M은 0보다 크고 n(= p×q)보다 작아야 합니다.</li>
+          <li>"키 생성 & 암·복호화" 버튼을 누릅니다.</li>
+          <li>결과에서 3단계를 확인합니다 — ① n, φ(n)과 공개키 e, 개인키 d를 계산하는 키 생성 ② C = Mᵉ mod n으로 암호화 ③ M = Cᵈ mod n으로 복호화해서 원래 메시지가 복원되는지 확인.</li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="try-divider">직접 체험해보기</div>
+
+    <div class="form-body">
+      <div class="field-row">
+        <div class="field">
+          <label>소수 p</label>
+          <input type="number" id="rsa-p" placeholder="예: 61" min="2" oninput="checkPrimeInput('rsa-p')">
+          <div class="hint">2 이상의 소수를 입력하세요</div>
+          <div class="prime-status" id="rsa-p-status"></div>
+        </div>
+        <div class="field">
+          <label>소수 q (p와 달라야 합니다)</label>
+          <input type="number" id="rsa-q" placeholder="예: 53" min="2" oninput="checkPrimeInput('rsa-q')">
+          <div class="hint">p와 다른 소수를 입력하세요</div>
+          <div class="prime-status" id="rsa-q-status"></div>
+        </div>
+      </div>
+      <div class="field">
+        <label>평문 M (숫자)</label>
+        <input type="number" id="rsa-msg" placeholder="예: 42" min="1">
+        <div class="hint">0보다 크고 n(= p×q)보다 작은 정수여야 합니다</div>
+      </div>
+      <button class="run-btn" onclick="runRSA()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+        키 생성 & 암·복호화
+      </button>
+      <div class="error-msg" id="rsa-error"></div>
+      <div class="result-box" id="rsa-result">
+        <div class="result-header"><div class="dot"></div> 결과</div>
+        <div class="result-content" id="rsa-result-content"></div>
+      </div>
+    </div>
+
+    <div class="caution-box">
+      <div class="caution-box-title">⚠ 주의할 점</div>
+      <ul class="caution-list">
+        <li>이 도구는 <b>학습을 위해 작은 소수</b>를 사용합니다. n = p×q가 작으면 컴퓨터가 순식간에 소인수분해를 할 수 있어서 개인키 d까지 역산이 가능합니다. 즉 여기서는 실제로 안전하지 않습니다.</li>
+        <li>실제 RSA는 p, q로 각각 1024비트 이상의 소수를 사용해 n이 2048비트(10진수로 약 617자리)에 이릅니다. 이 정도 크기는 현재 컴퓨터 기술로 소인수분해하는 데 사실상 불가능한 시간이 걸립니다.</li>
+        <li><b>개인키(d)는 절대로 남에게 공개되면 안 됩니다.</b> 개인키가 유출되면, 그 공개키로 암호화된 모든 메시지를 누구나 복호화할 수 있습니다.</li>
+        <li>먼 미래에 양자컴퓨터가 충분히 발전하면 쇼어 알고리즘으로 소인수분해를 훨씬 빠르게 할 수 있어, RSA의 안전성이 흔들릴 수 있습니다. 그래서 최근 '포스트 양자 암호'에 대한 연구가 활발히 이루어지고 있습니다.</li>
+      </ul>
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  수학적 원리를 활용한 암호 기술 탐구 &nbsp;|&nbsp; 목천고등학교 진로융합 프로젝트 &nbsp;|&nbsp; <span>노준하 (3210)</span>
+</footer>
+
+<script>
+/* ──────────── 상태 ──────────── */
+const modes = { caesar: 'enc', vigenere: 'enc' };
+
+function switchTab(id) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  event.currentTarget.classList.add('active');
+}
+
+function setMode(cipher, mode) {
+  modes[cipher] = mode;
+  ['enc','dec'].forEach(m => {
+    const btn = document.getElementById(cipher + '-' + m + '-btn');
+    btn.classList.toggle('active', m === mode);
+  });
+  const lbl = document.getElementById(cipher + '-text-label');
+  lbl.textContent = mode === 'enc' ? '암호화할 텍스트' : '복호화할 텍스트 (암호문)';
+  // 결과 초기화
+  document.getElementById(cipher + '-result').classList.remove('visible');
+  document.getElementById(cipher + '-error').classList.remove('visible');
+}
+
+/* ──────────── 유틸 ──────────── */
+function showError(id, msg) {
+  const el = document.getElementById(id);
+  el.textContent = '⚠ ' + msg;
+  el.classList.add('visible');
+}
+function hideError(id) {
+  document.getElementById(id).classList.remove('visible');
+}
+function showResult(id, html) {
+  const box = document.getElementById(id);
+  box.classList.add('visible');
+  document.getElementById(id + '-content').innerHTML = html;
+}
+
+function row(key, val, cls='') {
+  return `<div class="result-row"><div class="result-key">${key}</div><div class="result-val ${cls}">${val}</div></div>`;
+}
+
+/* ──────────── 카이사르 ──────────── */
+function caesarShift(text, shift) {
+  return text.split('').map(c => {
+    if (/[A-Za-z]/.test(c)) {
+      const base = c <= 'Z' ? 65 : 97;
+      return String.fromCharCode((c.charCodeAt(0) - base + shift + 26) % 26 + base);
+    }
+    return c;
+  }).join('');
+}
+
+function runCaesar() {
+  hideError('caesar-error');
+  const text = document.getElementById('caesar-text').value;
+  const key  = parseInt(document.getElementById('caesar-key').value);
+  const enc  = modes.caesar === 'enc';
+
+  if (!text.trim()) { showError('caesar-error','텍스트를 입력해주세요.'); return; }
+  if (/[ㄱ-ㅎㅏ-ㅣ가-힣]/.test(text)) { showError('caesar-error','한글은 입력할 수 없습니다. 영어로만 입력해주세요.'); return; }
+  if (isNaN(key) || key < 0 || key > 25) { showError('caesar-error','키는 0~25 사이의 정수여야 합니다.'); return; }
+
+  const shift  = enc ? key : (26 - key);
+  const result = caesarShift(text, shift);
+
+  // 브루트포스 테이블
+const rows = Array.from({length:26},(_,k)=>{
+    const shift = enc ? k : (26 - k);         // ← 모드에 따라 방향 반영
+    const r = caesarShift(text, shift);
+    const isMatch = !enc && k === key;
+    return `<tr class="${isMatch?'match':''}"><td>${k}</td><td>${r}</td></tr>`;
+  }).join('');
+
+  const html = `
+    ${row('입력', text)}
+    ${row('키', key + ' (알파벳을 ' + key + '칸 이동)')}
+    ${row('결과', result, 'highlight')}
+    <div class="result-note">
+      카이사르 암호는 가능한 키가 0~25, 총 26가지뿐입니다. 아래 버튼을 눌러 모든 키를 한 번에 시도(브루트포스)해보세요.
+    </div>
+    <div class="brute-section">
+      <button class="brute-toggle" onclick="toggleBrute(this)">▶ 전체 키 브루트포스 공격 해보기</button>
+      <table class="brute-table" id="brute-table">
+        <thead><tr><th>키</th><th>결과</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>`;
+
+  showResult('caesar-result', html);
+}
+
+function toggleBrute(btn) {
+  const tbl = document.getElementById('brute-table');
+  const open = tbl.classList.toggle('visible');
+  btn.textContent = open ? '▼ 닫기' : '▶ 전체 키 브루트포스 공격 해보기';
+}
+
+/* ──────────── 비즈네르 ──────────── */
+function runVigenere() {
+  hideError('vigenere-error');
+  const text = document.getElementById('vigenere-text').value;
+  const key  = document.getElementById('vigenere-key').value.toUpperCase();
+  const enc  = modes.vigenere === 'enc';
+
+  if (!text.trim()) { showError('vigenere-error','텍스트를 입력해주세요.'); return; }
+  if (/[ㄱ-ㅎㅏ-ㅣ가-힣]/.test(text)) { showError('vigenere-error','한글은 입력할 수 없습니다. 영어로만 입력해주세요.'); return; }
+  if (!key || !/^[A-Z]+$/.test(key)) { showError('vigenere-error','키워드는 영문 알파벳만 입력해주세요.'); return; }
+
+  let ki = 0;
+  const result = text.split('').map(c => {
+    if (/[A-Za-z]/.test(c)) {
+      const base  = c <= 'Z' ? 65 : 97;
+      const ksh   = key.charCodeAt(ki % key.length) - 65;
+      const shift = enc ? ksh : (26 - ksh);
+      ki++;
+      return String.fromCharCode((c.charCodeAt(0) - base + shift) % 26 + base);
+    }
+    return c;
+  }).join('');
+
+  // 키 매핑 시각화 (첫 20글자)
+  const alphas = text.split('').filter(c => /[A-Za-z]/.test(c)).slice(0,20);
+  const keyViz = alphas.map((c,i) => key[i % key.length]).join(' ');
+  const pViz   = alphas.join(' ');
+
+  // 가능한 키 조합 수
+  const combos = Math.pow(26, key.length);
+  const comboStr = combos > 1e12 ? '약 ' + combos.toExponential(2) + ' (천문학적 수)' : combos.toLocaleString('ko-KR');
+
+  const html = `
+    ${row('입력', text)}
+    ${row('키워드', key)}
+    ${row('결과', result, 'highlight')}
+    <div class="result-note">
+      <b>키 매핑 (앞 ${Math.min(alphas.length,20)}글자)</b><br>
+      평문 : <code>${pViz}</code><br>
+      키    : <code>${keyViz}</code><br><br>
+      키워드 길이 ${key.length}일 때 가능한 키 조합: 26<sup>${key.length}</sup> = <b>${comboStr}</b><br>
+      키가 길수록 브루트포스 공격이 사실상 불가능해집니다.
+    </div>`;
+
+  showResult('vigenere-result', html);
+}
+
+/* ──────────── RSA ──────────── */
+function isPrime(n) {
+  if (n < 2n) return false;
+  if (n === 2n) return true;
+  if (n % 2n === 0n) return false;
+  for (let i = 3n; i * i <= n; i += 2n)
+    if (n % i === 0n) return false;
+  return true;
+}
+
+function checkPrimeInput(id) {
+  const input  = document.getElementById(id);
+  const status = document.getElementById(id + '-status');
+  const raw    = input.value.trim();
+
+  input.classList.remove('input-valid', 'input-invalid');
+  status.classList.remove('ok', 'bad');
+  status.textContent = '';
+
+  if (!raw) return; // 아직 아무것도 입력 안 함 → 조용히 대기
+
+  let n;
+  try { n = BigInt(raw); }
+  catch (e) {
+    input.classList.add('input-invalid');
+    status.classList.add('bad');
+    status.textContent = '✗ 정수만 입력할 수 있습니다.';
+    return;
+  }
+
+  if (n < 2n) {
+    input.classList.add('input-invalid');
+    status.classList.add('bad');
+    status.textContent = '✗ 2 이상의 수를 입력해주세요.';
+    return;
+  }
+
+  if (isPrime(n)) {
+    input.classList.add('input-valid');
+    status.classList.add('ok');
+    status.textContent = '✓ 소수입니다.';
+  } else {
+    input.classList.add('input-invalid');
+    status.classList.add('bad');
+    status.textContent = `✗ ${n}은(는) 소수가 아닙니다 (합성수).`;
+  }
+}
+
+function gcd(a, b) {
+  while (b) { [a, b] = [b, a % b]; }
+  return a;
+}
+
+function modInverse(e, phi) {
+  let [t, newt, r, newr] = [0n, 1n, phi, e];
+  while (newr !== 0n) {
+    const q = r / newr;
+    [t, newt] = [newt, t - q * newt];
+    [r, newr] = [newr, r - q * newr];
+  }
+  return t < 0n ? t + phi : t;
+}
+
+function powerMod(base, exp, mod) {
+  let result = 1n;
+  base %= mod;
+  while (exp > 0n) {
+    if (exp % 2n === 1n) result = result * base % mod;
+    exp /= 2n;
+    base = base * base % mod;
+  }
+  return result;
+}
+
+function runRSA() {
+  hideError('rsa-error');
+  const pVal = document.getElementById('rsa-p').value.trim();
+  const qVal = document.getElementById('rsa-q').value.trim();
+  const mVal = document.getElementById('rsa-msg').value.trim();
+
+  if (!pVal || !qVal || !mVal) { showError('rsa-error','p, q, M을 모두 입력해주세요.'); return; }
+
+  let p, q, M;
+  try { p = BigInt(pVal); q = BigInt(qVal); M = BigInt(mVal); }
+  catch(e) { showError('rsa-error','정수만 입력해주세요.'); return; }
+
+  if (!isPrime(p)) { showError('rsa-error',`${p}은(는) 소수가 아닙니다.`); return; }
+  if (!isPrime(q)) { showError('rsa-error',`${q}은(는) 소수가 아닙니다.`); return; }
+  if (p === q)     { showError('rsa-error','p와 q는 서로 달라야 합니다.'); return; }
+
+  const n   = p * q;
+  const phi = (p - 1n) * (q - 1n);
+
+  if (M <= 0n || M >= n) { showError('rsa-error',`M은 0보다 크고 n(${n})보다 작아야 합니다.`); return; }
+
+  // e 선택
+  let e = 2n;
+  while (e < phi && gcd(e, phi) !== 1n) e++;
+  if (e >= phi) { showError('rsa-error','더 큰 소수를 사용해주세요.'); return; }
+
+  const d = modInverse(e, phi);
+  const C = powerMod(M, e, n);
+  const D = powerMod(C, d, n);
+  const ok = D === M;
+
+  const html = `<div class="rsa-steps">
+    <div class="rsa-step">
+      <div class="rsa-step-title">① 키 생성</div>
+      ${row('n = p × q', `${p} × ${q} = <b>${n}</b>`)}
+      ${row('φ(n)', `(${p}−1) × (${q}−1) = <b>${phi}</b>`)}
+      ${row('공개키 e', `${e} &nbsp;<span style="color:var(--muted);font-size:.75rem;">(gcd(e,φ)=1 인 최소값)</span>`)}
+      ${row('개인키 d', `${d} &nbsp;<span style="color:var(--muted);font-size:.75rem;">(e·d ≡ 1 mod φ)</span>`)}
+      ${row('검증', `${e} × ${d} mod ${phi} = <b>${(e * d) % phi}</b>`)}
+    </div>
+    <div class="rsa-step">
+      <div class="rsa-step-title">② 암호화 &nbsp; C = Mᵉ mod n</div>
+      ${row('평문 M', String(M))}
+      ${row('암호문 C', String(C), 'accent')}
+    </div>
+    <div class="rsa-step">
+      <div class="rsa-step-title">③ 복호화 &nbsp; M = Cᵈ mod n</div>
+      ${row('암호문 C', String(C))}
+      ${row('복원된 M', String(D), ok ? 'highlight' : '')}
+      ${row('결과', ok ? '✓ 복호화 성공! 원래 평문과 일치합니다.' : '✗ 실패', ok ? 'highlight' : '')}
+    </div>
+  </div>
+  <div class="result-note" style="margin-top:14px;">
+    n = <b>${n}</b>을 소인수분해해야 개인키를 알 수 있습니다.<br>
+    실제 RSA는 n이 2048비트(약 600자리)로, 현존하는 컴퓨터로는 해독이 사실상 불가능합니다.
+  </div>`;
+
+  showResult('rsa-result', html);
+}
+</script>
+</body>
+</html>
